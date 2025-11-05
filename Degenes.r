@@ -1,14 +1,17 @@
-load('XXX.RData')
-data=data.sym
-load('Group.RData')
-
+load('TCGA_XXX.RData')
+tcga.data=log(dt+1)
+load('TCGA_XXX.RData')
+gtex.data=log(dt+1)
+load('Clinical.RData')
 gene.type=read.csv('GeneTag.txt',stringsAsFactors = F,row.names = 1,sep = '\t',check.names = F)
 gene.type1=gene.type[which(gene.type$TYPE=='protein_coding'),]
-nor.data=data[,rownames(group.file)[which(group.file$GS=='N')]]
-tum.data=data[,rownames(group.file)[which(group.file$GS=='T')]]
-
-datas=cbind.data.frame(tum.data,nor.data)
-gs.file=c(rep('Tumor',ncol(tum.data)),rep('Normal',ncol(nor.data)))
+nor.data=tcga.data[,grep('-11',colnames(tcga.data))]
+comsamples=intersect(c(paste0(rownames(clinical),'-01'),paste0(rownames(clinical),'-03'),paste0(rownames(clinical),'-06')),colnames(tcga.data))
+tum.data=tcga.data[,comsamples]
+clin.cut=clinical[substr(comsamples,1,12),]
+comgenes=intersect(intersect(rownames(tcga.data),rownames(gtex.data)),gene.type1$SYMBOL)
+datas=cbind.data.frame(tum.data[comgenes,],nor.data[comgenes,],gtex.data[comgenes,])
+gs.file=c(rep('Tumor',ncol(tum.data)),rep('Normal',ncol(nor.data)),rep('Normal',ncol(gtex.data)))
 datas=datas[which(apply(datas,1,function(x){return(sum(x>0))})>0.5*ncol(datas)),]
 
 limma_DEG=function(exp,group,ulab,dlab){
